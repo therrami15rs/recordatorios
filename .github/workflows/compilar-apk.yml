@@ -1,0 +1,82 @@
+# Compila el APK de Android en los servidores de GitHub y lo publica en Releases.
+# Para correrlo: pestaña Actions > "Compilar APK" > Run workflow.
+# Necesita el secreto KEYSTORE_PASSWORD (Settings > Secrets and variables > Actions).
+name: Compilar APK
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Descargar el codigo
+        uses: actions/checkout@v4
+
+      - name: Instalar Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Instalar Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Configuracion de Google (IDs publicos de los clientes OAuth)
+        run: |
+          sed -e "s|PEGA_AQUI_EL_CLIENT_ID_DE_ESCRITORIO.apps.googleusercontent.com|736274126715-it6ctgap46r1oojlualq098oih1akgq4.apps.googleusercontent.com|" \
+              -e "s|PEGA_AQUI_EL_CLIENT_ID_WEB.apps.googleusercontent.com|736274126715-losug4b0p8rk0laakfj054bjgubfljps.apps.googleusercontent.com|" \
+              lib/config/google_config.example.dart > lib/config/google_config.dart
+          grep -q "losug4b0p8rk0laakfj054bjgubfljps" lib/config/google_config.dart
+
+      - name: Llave de firma
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+        run: |
+          if [ -z "$KEYSTORE_PASSWORD" ]; then
+            echo "::error::Falta el secreto KEYSTORE_PASSWORD (Settings > Secrets and variables > Actions)."
+            exit 1
+          fi
+          gpg --batch --yes --pinentry-mode loopback --passphrase "$KEYSTORE_PASSWORD" \
+              -o android/app/recordatorios-ci.jks -d android/firma/recordatorios-ci.jks.gpg
+          {
+            echo "storeFile=recordatorios-ci.jks"
+            echo "storePassword=$KEYSTORE_PASSWORD"
+            echo "keyAlias=recordatorios"
+            echo "keyPassword=$KEYSTORE_PASSWORD"
+          } > android/key.properties
+
+      - name: Paquetes
+        run: flutter pub get
+
+      - name: Prueba automatica
+        run: flutter test
+
+      - name: Compilar APK
+        run: flutter build apk --release
+
+      - name: Version
+        id: version
+        run: |
+          v=$(grep -E '^version:' pubspec.yaml | sed -E 's/version: *([0-9.]+).*/\1/')
+          echo "tag=v$v" >> "$GITHUB_OUTPUT"
+          cp build/app/outputs/flutter-apk/app-release.apk Recordatorios.apk
+
+      - name: Publicar en Releases
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.ref_type == 'tag' && github.ref_name || steps.version.outputs.tag }}
+          name: Recordatorios ${{ github.ref_type == 'tag' && github.ref_name || steps.version.outputs.tag }}
+          body: |
+            APK para Android 6.0 o superior, compilado automaticamente por GitHub Actions.
+            Si ya tenias instalada una version anterior compilada en la PC, desinstalala primero
+            (la firma es distinta). Tus recordatorios estan en tu Google Drive y regresan al conectar.
+          files: Recordatorios.apk

@@ -4,7 +4,7 @@
 <style>body{font-family:system-ui,Segoe UI,Arial,sans-serif;max-width:760px;margin:40px auto;padding:0 20px;line-height:1.6;color:#222}h1,h2{color:#1E5AA8}</style>
 </head><body>
 <h1>Política de privacidad de Recordatorios</h1>
-<p>Última actualización: 1 de diciembre de 2026</p>
+<p>Última actualización: 7 de diciembre de 2026</p>
 
 <h2>1. Quién es responsable</h2>
 <p>Recordatorios es una app desarrollada por Ramiro Rojas Sánchez. Para dudas, contacta a quien te compartió la app.</p>
@@ -13,13 +13,19 @@
 <ul>
 <li><b>Tus recordatorios</b> (título, nota, fecha, repetición y estado).</li>
 <li><b>Tu correo de Google</b>, solo para mostrarte con qué cuenta estás conectado.</li>
+<li><b>Los eventos del calendario "Recordatorios"</b> que la app crea en tu Google Calendar (incluidos los que agregues ahí con Alexa u otro asistente).</li>
 </ul>
 
 <h2>3. Dónde se guardan</h2>
 <p>Tus recordatorios se guardan en tu propio equipo y en una carpeta llamada "Recordatorios App" dentro de <b>tu propio Google Drive</b>. La app no tiene servidores propios: el desarrollador <b>no recibe, no guarda y no puede ver</b> tus datos.</p>
 
 <h2>4. Permisos de Google</h2>
-<p>La app solicita únicamente el permiso <code>https://www.googleapis.com/auth/drive.file</code>, que solo le permite ver y modificar los archivos que ella misma crea. No puede leer tus demás archivos de Drive, ni tu correo, fotos o contactos.</p>
+<p>La app solicita únicamente dos permisos:</p>
+<ul>
+<li><code>https://www.googleapis.com/auth/drive.file</code>: solo le permite ver y modificar los archivos que ella misma crea en tu Drive.</li>
+<li><code>https://www.googleapis.com/auth/calendar.app.created</code>: solo le permite crear el calendario secundario "Recordatorios" y ver, crear, cambiar y eliminar eventos en él. No puede ver tus demás calendarios ni sus eventos.</li>
+</ul>
+<p>No puede leer tus demás archivos de Drive, ni tu correo, fotos o contactos.</p>
 <p>El uso de la información recibida de las APIs de Google cumple con la <a href="https://developers.google.com/terms/api-services-user-data-policy">Política de datos de usuario de los servicios de API de Google</a>, incluidos los requisitos de uso limitado.</p>
 
 <h2>5. Con quién se comparten</h2>
@@ -28,6 +34,7 @@
 <h2>6. Cómo borrar tus datos</h2>
 <ul>
 <li>Borra la carpeta "Recordatorios App" de tu Google Drive.</li>
+<li>Borra el calendario "Recordatorios" en Google Calendar (Configuración &gt; Recordatorios &gt; Quitar calendario).</li>
 <li>Desinstala la app de tus equipos.</li>
 <li>Quita el permiso en <a href="https://myaccount.google.com/permissions">myaccount.google.com/permissions</a>.</li>
 </ul>

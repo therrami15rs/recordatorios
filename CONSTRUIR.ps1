@@ -58,6 +58,18 @@ try {
   }
   if (-not (Get-Command flutter -ErrorAction SilentlyContinue)) { throw 'No encuentro Flutter. Revisa que este instalado y en el PATH.' }
 
+  # Llaves de Google: no van en GitHub. Si faltan, se copian del proyecto original.
+  $config = Join-Path $proyecto 'lib\config\google_config.dart'
+  if (-not (Test-Path $config)) {
+    $original = Join-Path $env:USERPROFILE 'AndroidStudioProjects\recordatorios\lib\config\google_config.dart'
+    if (Test-Path $original) {
+      Copy-Item $original $config
+      Write-Host "Copie tus llaves de Google desde: $original" -ForegroundColor Yellow
+    } else {
+      throw "Falta lib\config\google_config.dart (tus llaves de Google). Copialo aqui desde tu proyecto original, o crea uno a partir de google_config.example.dart."
+    }
+  }
+
   # ------------------------------------------------ Datos de la app
   $pubspec   = Get-Content 'pubspec.yaml' -Raw
   $nombrePkg = ([regex]::Match($pubspec, '(?m)^name:\s*([A-Za-z0-9_]+)')).Groups[1].Value

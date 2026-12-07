@@ -1,0 +1,20 @@
+# Datos de Google: NUNCA subirlos a GitHub
+lib/config/google_config.dart
+client_secret*.json
+
+# Flutter / Dart
+.dart_tool/
+.packages
+build/
+.flutter-plugins
+.flutter-plugins-dependencies
+*.iml
+.idea/
+android/local.properties
+android/key.properties
+*.jks
+*.keystore
+
+# Instalador generado
+instalador/salida/
+*.apk

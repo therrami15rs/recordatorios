@@ -230,7 +230,7 @@ class _PantallaBienvenidaState extends State<PantallaBienvenida> {
           _punto('2', 'Elige: ${ctrl.correoEsperado ?? ''} (si no está, toca "Agregar cuenta").'),
         ],
         _punto('3', 'Si sale "Google no verificó esta app": toca "Avanzado" y luego "Ir a Recordatorios". Es normal en apps familiares.'),
-        _punto('4', 'Toca "Continuar" o "Permitir". La app solo puede ver los archivos que ella misma crea en tu Drive.'),
+        _punto('4', 'Toca "Continuar" o "Permitir". Marca las dos casillas (Drive y calendarios). La app solo ve los archivos que ella crea en tu Drive y su propio calendario "Recordatorios".'),
         if (_esWindows)
           _punto('5', 'Cuando el navegador diga que ya puedes cerrarlo, regresa a esta ventana.'),
         const SizedBox(height: 16),

@@ -11,6 +11,7 @@ import 'package:googleapis/drive/v3.dart' as drive;
 import 'package:http/http.dart' as http;
 
 import '../models/recordatorio.dart';
+import 'calendar_sync.dart';
 
 class DriveSync {
   static const String nombreCarpeta = 'Recordatorios App';
@@ -31,7 +32,11 @@ class DriveSync {
       remotos = await _descargar(api, archivo!.id!);
     }
 
-    final combinados = combinar(locales, remotos);
+    var combinados = combinar(locales, remotos);
+    // Google Calendar (calendario "Recordatorios", donde escribe Alexa).
+    // Si falla, Drive sigue funcionando igual.
+    combinados =
+        await CalendarSync().sincronizar(cliente, api, carpetaId, combinados);
     await _subir(api, carpetaId, archivo?.id, combinados);
     return combinados;
   }

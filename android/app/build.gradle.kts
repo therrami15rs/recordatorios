@@ -53,3 +53,30 @@ flutter {
 dependencies {
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
 }
+
+// ---------------------------------------------------------------------------
+// Firma para el APK que compila GitHub Actions.
+// El flujo crea android/key.properties (no se sube a git). Si no existe,
+// por ejemplo al compilar en la PC, se usa la firma de depuracion de arriba.
+// ---------------------------------------------------------------------------
+val firmaProps = java.util.Properties().apply {
+    val archivo = rootProject.file("key.properties")
+    if (archivo.exists()) archivo.inputStream().use { load(it) }
+}
+if (firmaProps.getProperty("storeFile") != null) {
+    android {
+        signingConfigs {
+            create("release") {
+                storeFile = file(firmaProps.getProperty("storeFile"))
+                storePassword = firmaProps.getProperty("storePassword")
+                keyAlias = firmaProps.getProperty("keyAlias")
+                keyPassword = firmaProps.getProperty("keyPassword")
+            }
+        }
+        buildTypes {
+            getByName("release") {
+                signingConfig = signingConfigs.getByName("release")
+            }
+        }
+    }
+}

@@ -16,6 +16,7 @@ import 'config/google_config.dart';
 import 'models/recordatorio.dart';
 import 'services/almacen_local.dart';
 import 'services/auth_google.dart';
+import 'services/calendar_sync.dart';
 import 'services/drive_sync.dart';
 import 'services/escritorio.dart';
 import 'services/notificaciones.dart';
@@ -250,6 +251,11 @@ class Controlador extends ChangeNotifier {
       await _widget.actualizar(_todos);
       ultimaSincronizacion = DateTime.now();
       error = null;
+      if (CalendarSync.faltaPermiso) {
+        // Cuentas conectadas antes de la 1.2.0: falta autorizar Google Calendar.
+        error = 'Para usar Google Calendar y Alexa, toca Dar permiso y acepta el '
+            'acceso a calendarios.';
+      }
     } on SocketException {
       if (!Platform.isAndroid) error = 'Sin internet. Se sincronizara despues.';
     } on ServerRequestFailedException catch (e) {

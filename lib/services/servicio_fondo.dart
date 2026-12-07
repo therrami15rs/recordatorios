@@ -118,7 +118,7 @@ class _SincronizadorFondo extends TaskHandler {
         final locales = await almacen.cargar();
         remoto = await DriveSync()
             .sincronizar(cliente, locales)
-            .timeout(const Duration(seconds: 40));
+            .timeout(const Duration(seconds: 60));
       } finally {
         // Cierra también las solicitudes pendientes si la conexión se queda trabada.
         cliente.close();

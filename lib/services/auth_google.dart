@@ -18,8 +18,16 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../config/google_config.dart';
 
-/// Unico permiso que pedimos: archivos creados por esta app.
+/// Permiso de Drive: solo archivos creados por esta app.
 const List<String> permisosDrive = [drive.DriveApi.driveFileScope];
+
+/// Permiso de Calendar: solo calendarios creados por esta app
+/// (el calendario "Recordatorios"). No ve los demas calendarios.
+const String permisoCalendario =
+    'https://www.googleapis.com/auth/calendar.app.created';
+
+/// Lo que se pide al conectar (version 1.2.0 en adelante).
+const List<String> permisosTodos = [...permisosDrive, permisoCalendario];
 
 abstract class AuthGoogle {
   factory AuthGoogle() =>
@@ -82,9 +90,9 @@ class _AuthAndroid implements AuthGoogle {
   @override
   Future<bool> iniciarSesion({String? correo}) async {
     await _iniciar();
-    final cuenta = await _gsi.authenticate(scopeHint: permisosDrive);
+    final cuenta = await _gsi.authenticate(scopeHint: permisosTodos);
     // Pedimos el permiso de Drive (aparece la pantalla de "Permitir").
-    await cuenta.authorizationClient.authorizeScopes(permisosDrive);
+    await cuenta.authorizationClient.authorizeScopes(permisosTodos);
     await _preferencias.setString(_claveCuenta, cuenta.email);
     olvidarToken();
     _cuenta = cuenta;
@@ -133,8 +141,11 @@ class _AuthAndroid implements AuthGoogle {
 
     // 2) Pedimos uno nuevo sin mostrar nada al usuario.
     try {
+      // Primero con Calendar; las cuentas conectadas antes de la 1.2.0
+      // solo tienen Drive, asi que si no hay, seguimos solo con Drive.
       final autorizacion = await cuenta.authorizationClient
-          .authorizationForScopes(permisosDrive);
+              .authorizationForScopes(permisosTodos) ??
+          await cuenta.authorizationClient.authorizationForScopes(permisosDrive);
       if (autorizacion != null) {
         _token = autorizacion.accessToken;
         _vence = ahora.add(const Duration(minutes: 55)); // duran ~60 min
@@ -155,7 +166,7 @@ class _AuthAndroid implements AuthGoogle {
         AccessCredentials(
           AccessToken('Bearer', token, vence.toUtc()),
           null,
-          permisosDrive,
+          permisosTodos,
         ),
     closeUnderlyingClient: true,
       );
@@ -205,16 +216,19 @@ class AuthGoogleFondo {
       _inicializacion = null;
       rethrow;
     }
-    final autorizacion = await _plataforma.clientAuthorizationTokensForScopes(
-      ClientAuthorizationTokensForScopesParameters(
-        request: AuthorizationRequestDetails(
-          scopes: permisosDrive,
-          userId: null,
-          email: correo,
-          promptIfUnauthorized: false,
-        ),
-      ),
-    ).timeout(const Duration(seconds: 20));
+    pedir(List<String> permisos) =>
+        _plataforma.clientAuthorizationTokensForScopes(
+          ClientAuthorizationTokensForScopesParameters(
+            request: AuthorizationRequestDetails(
+              scopes: permisos,
+              userId: null,
+              email: correo,
+              promptIfUnauthorized: false,
+            ),
+          ),
+        ).timeout(const Duration(seconds: 20));
+    // Primero con Calendar; si la cuenta aun no lo autorizo, solo Drive.
+    final autorizacion = await pedir(permisosTodos) ?? await pedir(permisosDrive);
     if (autorizacion == null || await correoVinculado() != correo) return null;
     _ultimoToken = autorizacion.accessToken;
     return _AuthAndroid._clienteCon(
@@ -275,7 +289,7 @@ class _AuthEscritorio implements AuthGoogle {
         : '&login_hint=${Uri.encodeQueryComponent(correo)}';
     final cliente = await clientViaUserConsent(
       _clientId,
-      permisosDrive,
+      permisosTodos,
       (url) => launchUrl(Uri.parse('$url$pista'),
           mode: LaunchMode.externalApplication),
     ).timeout(const Duration(minutes: 5)); // Por si cierras el navegador

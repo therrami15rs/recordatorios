@@ -5,6 +5,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
+import '../services/calendar_sync.dart';
 import '../controlador.dart';
 import '../models/recordatorio.dart';
 import 'boton_eliminar.dart';
@@ -62,7 +63,12 @@ class PantallaInicio extends StatelessWidget {
                   content: Text(ctrl.error!),
                   leading: const Icon(Icons.warning_amber),
                   actions: [
-                    if (ctrl.auth.conectado)
+                    if (ctrl.auth.conectado && CalendarSync.faltaPermiso)
+                      TextButton(
+                        onPressed: ctrl.conectarGoogle,
+                        child: const Text('Dar permiso'),
+                      )
+                    else if (ctrl.auth.conectado)
                       TextButton(
                         onPressed: ctrl.sincronizar,
                         child: const Text('Reintentar'),

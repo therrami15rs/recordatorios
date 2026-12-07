@@ -2,7 +2,7 @@
 
 App de recordatorios para **Windows y Android** hecha con **Flutter (Dart)**. Cada usuario guarda sus recordatorios en **su propio Google Drive**, así que ve los mismos pendientes en la computadora y en el celular. No usa servidor propio ni base de datos tradicional.
 
-**Versión:** 1.1.5 · **Autor:** Ramiro Rojas Sánchez
+**Versión:** 1.2.0 · **Autor:** Ramiro Rojas Sánchez
 
 - 📄 [Reporte técnico (PDF)](docs/Reporte_tecnico_Recordatorios_1.1.5.pdf): arquitectura, diagramas, tecnologías, decisiones de diseño, seguridad e historial de versiones.
 - 🧭 [Arquitectura y contrato de datos](docs/Arquitectura.md)
@@ -20,6 +20,18 @@ App de recordatorios para **Windows y Android** hecha con **Flutter (Dart)**. Ca
 | Arranque automático | Ventana flotante al encender la PC | Servicio al encender el celular |
 | Vista siempre visible | Ventana flotante encima de todo | Widget en la pantalla de inicio |
 | Asistente de primera vez | ✅ | ✅ |
+| Google Calendar y Alexa (calendario "Recordatorios") | ✅ | ✅ |
+
+## Google Calendar y Alexa
+
+La app crea en el Google Calendar del usuario un calendario aparte llamado **Recordatorios** y lo sincroniza en ambos sentidos cada 2 minutos:
+
+- Lo que creas en la app aparece como evento en Google Calendar.
+- Lo que agregas a ese calendario (en Google Calendar o con Alexa) aparece en la app como recordatorio.
+
+**Configurar Alexa (una vez):** app de Alexa → Más → Configuración → Calendario y correo → Google → vincular la cuenta → en *Calendario para eventos nuevos* elegir **Recordatorios**. Después: *"Alexa, agrega pagar la luz a mi calendario mañana a las 5"*.
+
+Permiso usado: `calendar.app.created` (solo los calendarios creados por la app; no ve los demás).
 
 ## Arquitectura en breve
 
@@ -78,7 +90,7 @@ flutter test
 
 1. Copia `lib/config/google_config.example.dart` como `lib/config/google_config.dart`.
 2. En [Google Cloud Console](https://console.cloud.google.com) crea un proyecto y habilita **Google Drive API**.
-3. Configura la pantalla de consentimiento con el permiso `https://www.googleapis.com/auth/drive.file`. En modo **Prueba**, agrega tu correo como usuario de prueba.
+3. Habilita también **Google Calendar API** y configura la pantalla de consentimiento con los permisos `https://www.googleapis.com/auth/drive.file` y `https://www.googleapis.com/auth/calendar.app.created`. En modo **Prueba**, agrega tu correo como usuario de prueba.
 4. Crea tres clientes OAuth y pega sus datos en `google_config.dart`:
    - **App de escritorio** → `desktopClientId` y `desktopClientSecret` (Windows).
    - **Aplicación web** → `webClientId` (Android lo usa como `serverClientId`).
