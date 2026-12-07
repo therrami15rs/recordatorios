@@ -105,7 +105,7 @@ jobs:
   windows:
     # Se ejecuta despues del APK para publicar en la misma version de Releases.
     needs: apk
-    runs-on: windows-latest
+    runs-on: windows-2022   # Visual Studio 2022, como en la PC
     steps:
       - name: Descargar el codigo
         uses: actions/checkout@v5

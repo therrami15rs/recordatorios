@@ -2,6 +2,10 @@
 cmake_minimum_required(VERSION 3.14)
 project(recordatorios LANGUAGES CXX)
 
+# Visual Studio 2026 rechaza <experimental/coroutine>, que todavia usa el
+# plugin flutter_local_notifications_windows. Esto lo permite por ahora.
+add_compile_definitions(_SILENCE_EXPERIMENTAL_COROUTINE_DEPRECATION_WARNINGS)
+
 # The name of the executable created for the application. Change this to change
 # the on-disk name of your application.
 set(BINARY_NAME "recordatorios")
