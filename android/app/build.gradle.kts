@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
@@ -59,7 +61,7 @@ dependencies {
 // El flujo crea android/key.properties (no se sube a git). Si no existe,
 // por ejemplo al compilar en la PC, se usa la firma de depuracion de arriba.
 // ---------------------------------------------------------------------------
-val firmaProps = java.util.Properties().apply {
+val firmaProps = Properties().apply {
     val archivo = rootProject.file("key.properties")
     if (archivo.exists()) archivo.inputStream().use { load(it) }
 }
