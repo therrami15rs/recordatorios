@@ -16,10 +16,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Descargar el codigo
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Instalar Java 21
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '21'
@@ -29,6 +29,25 @@ jobs:
         with:
           channel: stable
           cache: true
+
+      - name: Preparar reporte de errores
+        run: |
+          # paso <nombre> <comando...>: si falla, muestra las ultimas lineas como error visible
+          cat > /tmp/paso.sh <<'SH'
+          #!/usr/bin/env bash
+          nombre="$1"; shift
+          "$@" > /tmp/log.txt 2>&1
+          codigo=$?
+          cat /tmp/log.txt
+          if [ $codigo -ne 0 ]; then
+            msg=$(grep -E "Error|error:|FAILURE|What went wrong|Exception|failed" /tmp/log.txt | head -n 25)
+            [ -z "$msg" ] && msg=$(tail -n 25 /tmp/log.txt)
+            msg=$(printf '%s' "$msg" | sed -e 's/%/%25/g' | awk 'BEGIN{ORS="%0A"}{print}')
+            echo "::error title=Fallo en: $nombre::$msg"
+          fi
+          exit $codigo
+          SH
+          chmod +x /tmp/paso.sh
 
       - name: Configuracion de Google (IDs publicos de los clientes OAuth)
         run: |
@@ -46,7 +65,8 @@ jobs:
             exit 1
           fi
           gpg --batch --yes --pinentry-mode loopback --passphrase "$KEYSTORE_PASSWORD" \
-              -o android/app/recordatorios-ci.jks -d android/firma/recordatorios-ci.jks.gpg
+              -o android/app/recordatorios-ci.jks -d android/firma/recordatorios-ci.jks.gpg \
+            || { echo "::error title=Fallo en: llave de firma::No se pudo abrir la llave. Revisa que el secreto KEYSTORE_PASSWORD sea exactamente la contrasena, sin espacios."; exit 1; }
           {
             echo "storeFile=recordatorios-ci.jks"
             echo "storePassword=$KEYSTORE_PASSWORD"
@@ -55,13 +75,13 @@ jobs:
           } > android/key.properties
 
       - name: Paquetes
-        run: flutter pub get
+        run: /tmp/paso.sh "flutter pub get" flutter pub get
 
       - name: Prueba automatica
-        run: flutter test
+        run: /tmp/paso.sh "flutter test" flutter test
 
       - name: Compilar APK
-        run: flutter build apk --release
+        run: /tmp/paso.sh "flutter build apk" flutter build apk --release
 
       - name: Version
         id: version
