@@ -40,7 +40,7 @@ jobs:
           codigo=$?
           cat /tmp/log.txt
           if [ $codigo -ne 0 ]; then
-            msg=$(grep -E "Error|error:|FAILURE|What went wrong|Exception|failed" /tmp/log.txt | head -n 25)
+            msg=$( { grep -E "^e: |[Ee]rror:|Exception:|Could not|Unresolved|cannot find|requires|incompatible" /tmp/log.txt | head -n 20; awk '/What went wrong/{f=1} f&&n<15{print;n++}' /tmp/log.txt; } | cut -c1-300 )
             [ -z "$msg" ] && msg=$(tail -n 25 /tmp/log.txt)
             msg=$(printf '%s' "$msg" | sed -e 's/%/%25/g' | awk 'BEGIN{ORS="%0A"}{print}')
             echo "::error title=Fallo en: $nombre::$msg"
