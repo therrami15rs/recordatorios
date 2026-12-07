@@ -1,7 +1,7 @@
 # Compila el APK de Android en los servidores de GitHub y lo publica en Releases.
 # Para correrlo: pestaña Actions > "Compilar APK" > Run workflow.
 # Necesita el secreto KEYSTORE_PASSWORD (Settings > Secrets and variables > Actions).
-name: Compilar APK
+name: Compilar APK y Windows
 
 on:
   workflow_dispatch:
@@ -101,3 +101,73 @@ jobs:
             Si ya tenias instalada una version anterior compilada en la PC, desinstalala primero
             (la firma es distinta). Tus recordatorios estan en tu Google Drive y regresan al conectar.
           files: Recordatorios.apk
+
+  windows:
+    # Se ejecuta despues del APK para publicar en la misma version de Releases.
+    needs: apk
+    runs-on: windows-latest
+    steps:
+      - name: Descargar el codigo
+        uses: actions/checkout@v5
+
+      - name: Instalar Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: 3.47.4
+          cache: true
+
+      - name: Configuracion de Google (con el secreto de escritorio)
+        shell: pwsh
+        env:
+          GOOGLE_DESKTOP_SECRET: ${{ secrets.GOOGLE_DESKTOP_SECRET }}
+        run: |
+          if (-not $env:GOOGLE_DESKTOP_SECRET) {
+            Write-Output "::error title=Falta un secreto::Agrega GOOGLE_DESKTOP_SECRET en Settings > Secrets and variables > Actions."
+            exit 1
+          }
+          $c = Get-Content lib/config/google_config.example.dart -Raw
+          $c = $c.Replace('PEGA_AQUI_EL_CLIENT_ID_DE_ESCRITORIO.apps.googleusercontent.com','736274126715-it6ctgap46r1oojlualq098oih1akgq4.apps.googleusercontent.com')
+          $c = $c.Replace('PEGA_AQUI_EL_CLIENT_ID_WEB.apps.googleusercontent.com','736274126715-losug4b0p8rk0laakfj054bjgubfljps.apps.googleusercontent.com')
+          $c = $c.Replace('PEGA_AQUI_EL_CLIENT_SECRET', $env:GOOGLE_DESKTOP_SECRET.Trim())
+          Set-Content lib/config/google_config.dart $c -Encoding utf8
+
+      - name: Compilar la app de Windows
+        shell: pwsh
+        run: |
+          flutter pub get
+          flutter build windows --release *> build-log.txt
+          $codigo = $LASTEXITCODE
+          Get-Content build-log.txt
+          if ($codigo -ne 0) {
+            $msg = (Select-String -Path build-log.txt -Pattern 'error|Error' | Select-Object -First 20 | ForEach-Object { $_.Line }) -join '%0A'
+            Write-Output "::error title=Fallo en: flutter build windows::$msg"
+            exit 1
+          }
+          # Librerias de Visual C++ dentro de la app (funciona en cualquier PC).
+          $rel = 'build\windows\x64\runner\Release'
+          foreach ($dll in 'msvcp140.dll','vcruntime140.dll','vcruntime140_1.dll') {
+            Copy-Item (Join-Path "$env:WINDIR\System32" $dll) $rel -Force
+          }
+
+      - name: Crear el instalador (Inno Setup)
+        shell: pwsh
+        run: |
+          choco install innosetup --no-progress -y | Out-Null
+          $iscc = Get-ChildItem 'C:\Program Files (x86)','C:\Program Files' -Recurse -Filter ISCC.exe -ErrorAction SilentlyContinue | Select-Object -First 1
+          if (-not $iscc) { Write-Output "::error title=Inno Setup::No se encontro ISCC.exe"; exit 1 }
+          & $iscc.FullName instalador\Recordatorios.iss
+          if ($LASTEXITCODE -ne 0) { Write-Output "::error title=Fallo en: Inno Setup::Revisa el registro del paso"; exit 1 }
+
+      - name: Version
+        id: version
+        shell: bash
+        run: |
+          v=$(grep -E '^version:' pubspec.yaml | sed -E 's/version: *([0-9.]+).*/\1/')
+          echo "tag=v$v" >> "$GITHUB_OUTPUT"
+
+      - name: Publicar en Releases
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.ref_type == 'tag' && github.ref_name || steps.version.outputs.tag }}
+          files: instalador/salida/Instalar_Recordatorios.exe
