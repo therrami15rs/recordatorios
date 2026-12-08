@@ -5,7 +5,7 @@
 ; =====================================================================
 
 #define MiApp       "Recordatorios"
-#define MiVersion   "1.2.0"
+#define MiVersion   "1.2.1"
 #define MiExe       "recordatorios.exe"
 #define CarpetaBuild "..\build\windows\x64\runner\Release"
 

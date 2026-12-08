@@ -3,6 +3,7 @@
 //  - Windows: la app vive junto al reloj y revisa cada 30 s (ver controlador).
 
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_timezone/flutter_timezone.dart';
@@ -19,16 +20,29 @@ class Notificaciones {
   final FlutterLocalNotificationsPlugin _plugin =
       FlutterLocalNotificationsPlugin();
 
-  static const _detalles = NotificationDetails(
+  // Canal "alarma": suena con el tono y el VOLUMEN DE ALARMA del celular
+  // (no el de notificaciones, que muchas veces esta en silencio) y vibra.
+  // Android no deja cambiar el sonido de un canal ya creado, por eso es
+  // un canal nuevo; el anterior ('recordatorios') se borra al iniciar.
+  static const _canal = 'recordatorios_alarma';
+
+  static final _detalles = NotificationDetails(
     android: AndroidNotificationDetails(
-      'recordatorios',
-      'Recordatorios',
-      channelDescription: 'Avisos de tus recordatorios',
+      _canal,
+      'Recordatorios (con sonido)',
+      channelDescription: 'Avisos de tus recordatorios, con tono de alarma',
       importance: Importance.max,
       priority: Priority.high,
+      category: AndroidNotificationCategory.alarm,
+      playSound: true,
+      sound: const UriAndroidNotificationSound(
+          'content://settings/system/alarm_alert'),
+      audioAttributesUsage: AudioAttributesUsage.alarm,
+      enableVibration: true,
+      vibrationPattern: Int64List.fromList([0, 600, 400, 600, 400, 600]),
       visibility: NotificationVisibility.private, // nota oculta en pantalla bloqueada
     ),
-    windows: WindowsNotificationDetails(),
+    windows: const WindowsNotificationDetails(),
   );
 
   // Las notificaciones de recordatorios usan identificadores no negativos.
@@ -80,6 +94,8 @@ class Notificaciones {
       final android = _plugin.resolvePlatformSpecificImplementation<
           AndroidFlutterLocalNotificationsPlugin>();
       await android?.requestNotificationsPermission(); // Android 13+
+      // Canal viejo sin sonido de alarma: se quita para que no se duplique.
+      await android?.deleteNotificationChannel('recordatorios');
 
       // Permiso de "alarmas exactas": lo pedimos UNA sola vez. Si no lo das,
       // los avisos llegan igual, solo que con unos minutos de margen.
@@ -106,7 +122,9 @@ class Notificaciones {
           '<actions>'
           '<action content="Abrir" arguments="abrir" activationType="foreground"/>'
           '<action content="Listo" arguments="dismiss" activationType="system"/>'
-          '</actions></toast>';
+          '</actions>'
+          '<audio src="ms-winsoundevent:Notification.Reminder"/>'
+          '</toast>';
       if (await _mostrarXmlWindows(r.idNotificacion, xml)) return;
     }
     await _plugin.show(
